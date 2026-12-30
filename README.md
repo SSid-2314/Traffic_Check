@@ -1,17 +1,20 @@
-# SecondJam Live • VS Code on Windows
+# SecondJam Live
 
-Start here for CSV uploads and current road status. The old offline HTML file cannot receive new readings. Your files stay on your computer. An internet connection is needed to install Python packages the first time.
+Monitor traffic on a road using your own five-minute readings. Upload a CSV, enter a single observation or connect a sensor program through the local API. The dashboard shows the latest road conditions, the last hour of readings and estimated vehicle counts 15, 30 and 60 minutes ahead.
 
-## 1. Open the right folder
+**Traffic status** comes from measured speed or traffic volume. **Forecasts** start with a recent average and can use a machine learning model trained on your road’s history.
 
-1. Extract the ZIP with **Extract All**. Avoid opening files inside the compressed archive.
-2. Open VS Code. Choose **File → Open Folder**. Select the extracted folder containing api.py and requirements-live.txt.
-3. Select **Terminal → New Terminal**. Use PowerShell.
-4. Enter `python --version`. Python 3.12 (64-bit) is recommended. If the command fails, install Python 3.12 with the option to add Python to PATH. Close and reopen VS Code. If you have the Windows launcher instead, use `py -3.12` for the first command in the next step.
+[Quick start](#quick-start) · [CSV format](#csv-format) · [Traffic status](#traffic-status) · [Forecasting](#forecasting) · [Sensor API](#sensor-api) · [Troubleshooting](#troubleshooting)
 
-## 2. Set up and start
+## Quick start
 
-Run each line separately in the terminal. These commands use the virtual environment directly, so you do not need to activate it or change the PowerShell execution policy.
+Use **64-bit Python 3.12**. Extract the full ZIP or clone the repository, then open the folder containing `api.py` and `requirements-live.txt`. The first installation needs internet access.
+
+### Windows
+
+Double-click `01_Setup_Windows.bat` once. When setup finishes, run `02_Start_Dashboard.bat`. Use the second file whenever you want to restart the dashboard.
+
+Alternatively, open **VS Code → Terminal → New Terminal** and run these PowerShell commands one at a time.
 
 ```powershell
 python -m venv .venv
@@ -19,95 +22,193 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m uvicorn api:app --host 127.0.0.1 --port 8000
 ```
 
-Leave the terminal running and open [the traffic monitor](http://127.0.0.1:8000). Stop the server with **Ctrl+C**. From the second run onward you need only the final line. The alternative double-click method is 01_Setup_Windows.bat once and then 02_Start_Dashboard.bat.
+If Windows cannot find `python`, try `py -3.12 -m venv .venv` for the first command. These commands use the virtual environment directly, so no activation or execution policy change is needed.
 
-Optional VS Code setup with the Python extension — press **Ctrl+Shift+P**, choose **Python: Select Interpreter** and select .venv/Scripts/python.exe.
+### Linux and macOS
 
-## 3. First upload
+```bash
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements-live.txt
+.venv/bin/python -m uvicorn api:app --host 127.0.0.1 --port 8000
+```
 
-1. Enter **Example** as the road name and select **Upload CSV**.
-2. Choose examples/example_historical.csv. This is a small synthetic file for checking the interface only.
-3. Enter **50** for free-flow km/h and press **Upload & check status**.
-4. Expect **Historical**, **Last recorded · Congested**, **42 vehicles** and **18 km/h**. Its date is deliberately old. Do not use Example as your actual road name.
-5. For a real measurement choose a new road name, for example MP Nagar North. Use the same name, capitalization and direction for every subsequent batch from this sensor.
+Keep the terminal running and open **[the traffic monitor](http://127.0.0.1:8000/)**. Press **Ctrl+C** to stop the server. On later runs, only the final command is needed.
 
-## 4. Prepare your real data
+## Try the sample
 
-Use a copy of examples/traffic.csv or download the template from the monitor. Save as comma-separated UTF-8 CSV. An Excel workbook must first be exported as CSV. Use a single road and direction per file, with one row per five-minute interval.
+1. Enter `Example` as the road name and choose **Upload CSV**.
+2. Select [examples/example_historical.csv](examples/example_historical.csv).
+3. Set **Free-flow km/h** to `50` and click **Upload & check status**.
+4. Look for **Historical**, **Last recorded · Congested**, **42 vehicles** and **18 km/h**.
 
-| Column | Meaning |
-| --- | --- |
-| timestamp | Interval end in Indian Standard Time, using YYYY-MM-DD HH:MM on a five-minute boundary. Explicit ISO 8601 offsets are converted to IST. |
-| count | Required nonnegative integer. Number passing the sensor during the preceding five minutes. Do not enter a cumulative counter. |
-| speed_kmh | Optional average measured speed during those five minutes. Leave blank if unknown. Zero means a measured stop. |
+The sample is synthetic and deliberately dated. The last measured speed is 36% of the reference speed (18 ÷ 50), which falls below the congestion threshold. Use a different name for real observations so they stay separate from this example.
 
-For example, if it is 10:13 IST, the most recent complete observation is the 10:05–10:10 count, stamped 10:10 with today's date. Do not overwrite historical dates to make old data appear current.
+## CSV format
 
-A single row is enough. Both timestamp,count and timestamp,count,speed_kmh are accepted. Missing intervals stay missing. Future times, duplicate timestamps within one batch, negative counts and invalid speeds reject the full upload. Each upload may contain up to 10 MiB and 320,000 rows. The latest timestamp determines the status even when records arrive out of order.
+Start with [examples/traffic.csv](examples/traffic.csv) or download the template from the dashboard. Save as UTF-8 CSV with one road and direction per file. Keep the same road name and capitalization across uploads.
 
-For **one reading**, select **Enter reading**, press **Use latest completed interval**, enter the actual count and optional speed, then **Save & check status**. Confirm the displayed time matches your measurement.
+```csv
+timestamp,count,speed_kmh
+2026-01-15 08:45,49,26
+2026-01-15 08:50,46,22
+2026-01-15 08:55,42,18
+```
 
-## 5. Read the status
+| Column | Required | Value |
+| --- | --- | --- |
+| `timestamp` | Yes | End of a completed five-minute interval. Use `YYYY-MM-DD HH:MM` in Indian Standard Time (IST, UTC+05:30). Explicit ISO 8601 offsets are converted to IST. |
+| `count` | Yes | Vehicles passing the sensor during that interval, from 0 to 10,000,000. Use a whole number, never a cumulative counter. |
+| `speed_kmh` | No | Average measured speed from 0 to 300 km/h. Leave blank if unknown. Zero indicates a measured stop. |
 
-- **Recent reading** means the latest measurement is no more than 10 minutes old. **Historical** is the last known state only.
-- Enter the **free-flow speed** of this specific road in normal uncongested conditions. This is a reference, not the measured speed in the row. Below 50% of reference is Congested, 50% to below 80% is Slowing and at least 80% is Free flowing.
-- Without both speed values, enter the road's service capacity in vehicles per five minutes for a volume comparison. At 80% the label becomes High volume and at 100% it becomes At capacity. A count alone shows Count only. Low flow can also happen in a blocked road.
-- These thresholds are adjustable in the assessment function in live.py. They are illustrative rules, not a field-validated congestion classifier.
-- The last-hour chart ends at the latest stored interval. Dashes are missing readings. Export CSV downloads that road's stored measurements.
-- Road settings persist. Re-uploading an existing road and timestamp replaces the entire observation, including speed. Blank reference settings preserve prior reference settings. To correct a setting, send another observation for that road with a new reference value.
+At 10:13 IST, the latest complete interval is 10:05–10:10. Timestamp that reading **10:10** using the actual date. Keep the original timestamps on historical data.
 
-## 6. Automatic updates from a local CSV
+- A single row is enough. A two-column file with just `timestamp,count` also works.
+- Each upload is limited to **10 MiB** and **320,000 data rows**. Extra columns, future times, duplicate timestamps in the same batch or invalid measurements cause the entire upload to fail.
+- The latest timestamp determines status, regardless of upload order. Missing intervals appear as gaps in the chart.
+- Re-uploading an existing road and timestamp replaces the entire reading, including speed. Blank reference settings preserve the road’s existing settings. Supply updated references with a reading to change them.
 
-A browser upload is a snapshot. If your sensor or another script continuously writes a CSV, keep the server open and start **a second VS Code terminal** in the project folder. For example, if your updated readings go into examples/traffic.csv, use the following command after saving at least one reading.
+For one observation, select **Enter reading → Use latest completed interval**. Check the time, enter the count and optional speed, then choose **Save & check status**.
+
+## Traffic status
+
+The dashboard marks the latest observation as **Recent reading** for up to 10 minutes. Older readings appear as **Historical** with the last recorded condition. Refreshing the page does not make an old observation current.
+
+| Available measurements | Calculation | Dashboard label |
+| --- | --- | --- |
+| Speed and free-flow speed | Measured speed below 50% of free-flow speed | Congested |
+| Speed and free-flow speed | At least 50% but below 80% | Slowing |
+| Speed and free-flow speed | At least 80% | Free flowing |
+| Count and capacity | Count below 80% of capacity | Below 80% capacity |
+| Count and capacity | At least 80% but below 100% | High volume |
+| Count and capacity | At least 100% | At capacity |
+| Count without a usable reference | No comparison available | Count only |
+
+The speed comparison takes priority. Use the road’s normal uncongested speed as the reference. If either speed is unavailable, the dashboard compares the count with the road’s capacity in **vehicles per five minutes**, when provided.
+
+Low counts can also occur on a blocked road. Volume alone cannot confirm congestion. The thresholds in `assessment()` in [live.py](live.py) are illustrative and have not been validated in the field.
+
+## Automatic CSV updates
+
+Browser uploads are snapshots. To follow a file that a sensor or script updates, leave the server running and open a second PowerShell terminal in the project folder. Save at least one measurement before starting the watcher.
 
 ```powershell
 .\.venv\Scripts\python.exe watch_csv.py ".\examples\traffic.csv" "MP Nagar North" --free 50
 ```
 
-Replace the path, name and illustrative free-flow speed. Omit --free if unknown. Optionally pass --capacity followed by the measured capacity per five minutes. The watcher reads a changed file every five seconds and posts all its rows. The browser polls the local server every five seconds. Allow around 10 seconds after a save. The data itself is still five-minute aggregates. A watcher never creates sensor data. Use a small rolling file written atomically if possible. Keep only one writer for each sensor. Removing a line from the watched file does not erase stored history. Press Ctrl+C in the second terminal to stop watching.
+Replace the file path, road name and reference speed. Omit `--free` if the speed is unknown. Use `--capacity` followed by the road’s five-minute vehicle capacity if available. On Linux or macOS, use `.venv/bin/python` and a path such as `examples/traffic.csv`.
 
-## 7. Optional local machine learning
+The watcher checks for changes every five seconds and resends the entire file after a change. The dashboard also refreshes every five seconds. Allow about ten seconds after saving. Measurements still cover five-minute intervals.
 
-The status is always calculated from observations. Until a road-specific model is ready, the three demand estimates repeat the average of up to three available counts in the latest hour. This is a baseline. It is not a learned prediction of congestion.
+Use a small rolling file and one writer per sensor. If possible, write to a temporary file and rename it when complete. Removing rows from the CSV does not delete stored history. Press **Ctrl+C** in the second terminal to stop the watcher.
 
-After uploading at least 42 days of five-minute readings with 80% or better coverage and sufficient complete validation and test pairs, run in a second terminal.
+## Forecasting
+
+The dashboard displays the estimated number of vehicles in a **single five-minute interval** at each lead time. For a last reading at 10:10, the +15 minute estimate covers 10:20–10:25. It is not a total for the next 15 minutes.
+
+| Method | When it runs |
+| --- | --- |
+| Recent average | The default. Repeats the mean of the last one to three available counts in the latest hour. |
+| Local boosted trees | Used for the matching road when a compatible model is active and the latest 14 days have at least 80% coverage. |
+
+### Train a model for your road
+
+Upload at least **42 days** of five-minute observations with **80% or better coverage**. The training script accepts at most three years of history and checks for enough valid observation pairs in each split.
+
+Run in a second PowerShell terminal, replacing the road name with the exact name used for uploads.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe train_road.py "MP Nagar North"
 ```
 
-Replace the road name exactly. The training command fits boosted trees from stored observations and evaluates them chronologically. See local/report/index.html for the evaluation. The local model takes effect on the next refresh for that road when at least 80% of the latest 14 days are present. Only one trained road model is active at a time. Training another road replaces the active model and report, while retaining readings. Retraining is manual. The monitor never runs the bundled Los Angeles model on new roads.
+On Linux or macOS, replace `.\.venv\Scripts\python.exe` with `.venv/bin/python`.
 
-**Forecast lab** is the separate original demonstration. It uses a historical US sensor and a simulated diversion network. See FORECAST_LAB.md for the data attribution and original experiments. It does not display the live database.
+Training uses a chronological **70% training / 15% validation / 15% test** split. Open `local/report/index.html` to compare mean absolute error (MAE) and root mean squared error (RMSE) across models and forecast horizons.
 
-## 8. API for your sensor program
+Only one trained road model is active at a time. Training another road replaces the active model and report while retaining all readings. Retraining is manual. Check the method displayed on the dashboard after refreshing.
 
-With the local server running, visit [the API documentation](http://127.0.0.1:8000/docs). Use POST /api/live/reading for one JSON record or POST /api/live/upload?road=North for a raw CSV body with Content-Type text/csv. GET /api/live/status?road=North reports the most recent interval. GET /api/live/roads lists sensors. The following example sends a historical test observation using the standard Python library.
+### Separate forecast lab
+
+The [forecast lab](http://127.0.0.1:8000/lab) uses historical Los Angeles freeway data and a simulated diversion network. It does not display the live database. The lab’s model is never applied to your uploaded roads. See [FORECAST_LAB.md](FORECAST_LAB.md) for data attribution and experiments.
+
+## Sensor API
+
+Start the local server and open the [interactive API documentation](http://127.0.0.1:8000/docs).
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| POST | `/api/live/reading` | Save one JSON observation. |
+| POST | `/api/live/upload?road=North` | Upload raw CSV bytes with `Content-Type: text/csv`. Optional query parameters are `free_flow_kmh` and `capacity`. |
+| GET | `/api/live/roads` | List stored roads and their reference settings. |
+| GET | `/api/live/status?road=North` | Read the latest condition, recent observations and forecast. |
+| GET | `/api/live/export?road=North` | Download stored observations as CSV. |
+
+This Python example uses the standard library to save one historical test reading and retrieve its status. Use actual measurement times and values for a real sensor.
 
 ```python
 import json
+from urllib.parse import urlencode
 from urllib.request import Request, urlopen
-record = dict(road="Test sensor", timestamp="2026-01-15 08:55",
-              count=42, speed_kmh=18, free_flow_kmh=50)
-request = Request("http://127.0.0.1:8000/api/live/reading",
-                  data=json.dumps(record).encode(),
-                  headers={"Content-Type": "application/json"})
+
+base = "http://127.0.0.1:8000/api/live"
+record = {
+    "road": "Test sensor",
+    "timestamp": "2026-01-15 08:55",
+    "count": 42,
+    "speed_kmh": 18,
+    "free_flow_kmh": 50,
+}
+
+request = Request(
+    f"{base}/reading",
+    data=json.dumps(record).encode("utf-8"),
+    headers={"Content-Type": "application/json"},
+)
 with urlopen(request, timeout=10) as response:
-    print(response.read().decode())
+    print(json.load(response))
+
+query = urlencode({"road": record["road"]})
+with urlopen(f"{base}/status?{query}", timeout=10) as response:
+    status = json.load(response)
+
+print(status["latest"]["timestamp"], status["condition"], status["method"])
 ```
 
-For a real integration replace the test values with sensor measurements. The server is intended for a single local computer. It has no user authentication. Do not expose it to the public internet. Back up local/ with the server stopped. The database is local/traffic.sqlite3. The project does not access city feeds, GPS, cameras or Google Maps.
+## Storage and access
+
+SecondJam Live runs on a single computer and has **no user authentication**. Keep it bound to `127.0.0.1` and do not expose the port to the public internet. It does not fetch city traffic feeds, GPS data, camera footage or Google Maps data.
+
+The default database is `local/traffic.sqlite3`. Stop the server before backing up the entire `local/` folder. Use **Export CSV** to save one road’s measurements. Keep private sensor files outside the repository.
+
+## Project structure
+
+| Path | Purpose |
+| --- | --- |
+| [api.py](api.py) | FastAPI application, dashboard and forecast lab |
+| [live.py](live.py) | Input validation, SQLite storage, status rules and forecast selection |
+| [monitor/](monitor/) | HTML, CSS and JavaScript dashboard |
+| [watch_csv.py](watch_csv.py) | Local CSV watcher |
+| [train_road.py](train_road.py) | Training from stored road readings |
+| [train.py](train.py) and [inference.py](inference.py) | Model training, evaluation and prediction |
+| [examples/](examples/) and [tests/](tests/) | CSV templates, sample readings and automated tests |
+
+## Tests
+
+Install the full dependencies and run the test suite from the project root.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
 
 ## Troubleshooting
 
-| Problem | Fix |
+| Problem | What to check |
 | --- | --- |
-| No module named uvicorn | Run the pip command from step 2 with the same .venv interpreter. |
-| Cannot find api or requirements-live.txt | Open the folder containing api.py and start a new terminal there. |
-| Port already in use | Stop any previous copy with Ctrl+C. The watcher expects port 8000. |
-| Old screen without an upload field | Visit the local root URL, not /lab or dist/index.html. |
-| Reading shown as historical | Check the actual timestamp, IST conversion and laptop clock. Select the right road. |
-| CSV rejected after editing in Excel | Export as CSV UTF-8 and format timestamps as yyyy-mm-dd hh:mm. Remove extra columns. |
-
-For the developer tests install requirements.txt, then run `.\.venv\Scripts\python.exe -m unittest discover -s tests -v`.
+| Python or Uvicorn is missing | Check Python 3.12 is installed. Run the dependency installation with the same virtual environment used to start the server. |
+| Cannot find `api.py` or `requirements-live.txt` | Open the extracted project root in VS Code and start a new terminal. |
+| Port 8000 is busy | Stop the previous server with Ctrl+C. The CSV watcher expects port 8000. |
+| No upload option | Open [the monitor](http://127.0.0.1:8000/). The offline HTML and forecast lab use separate data. |
+| Reading appears historical | Check the selected road, timestamp, IST conversion and computer clock. |
+| Excel CSV rejected | Export as CSV UTF-8, format timestamps as `yyyy-mm-dd hh:mm` and remove extra columns. |
+| Dashboard still shows the recent average | Check the active model’s road name and coverage over the latest 14 days. |
