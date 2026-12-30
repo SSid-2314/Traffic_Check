@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SecondJam AI · Traffic intelligence</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header><div class="wrap bar">
+  <div class="logo"><svg width="34" height="34" viewBox="0 0 34 34" fill="none"><rect width="34" height="34" rx="10" fill="#5be2c7"/><path d="M8 25v-6c0-6 15-1 15-10M16 25v-4c0-3 10-3 10-10M8 9v2l3 3" stroke="#0b2634" stroke-linecap="round" stroke-width="3"/></svg>SecondJam <span>AI</span></div>
+  <nav aria-label="Sections"><button data-page="overview">Overview</button><button data-page="forecast">Forecast</button><button data-page="results">Model results</button></nav>
+  <button id="export">↓ &nbsp;Export CSV</button>
+</div></header>
+<main class="wrap">
+<div class="row title"><div><div class="kicker" id="src"></div><h1 id="heading">Traffic intelligence</h1></div>
+<label class="timeLabel">Forecast issued at · sensor local time<select id="origin"></select></label></div>
+<section class="tiles" id="tiles"></section>
+<div id="overview" class="page">
+<div class="grid">
+<article class="mapcard">
+ <div class="row pad"><h2>Corridor simulation</h2><span class="pill">Illustrative network</span></div>
+ <div id="map">
+ <svg viewBox="0 0 720 306" role="img" aria-label="Illustrative roads from West Gate to East Gate and a detour past the school">
+ <defs>
+ <pattern id="streets" width="139" height="94" patternTransform="rotate(-18)" patternUnits="userSpaceOnUse">
+ <rect width="139" height="94" fill="#fbfbfb"/><rect x="4" y="4" width="131" height="86" rx="6" fill="#e1e7eb"/>
+ <path d="M4 48H135M85 4V48M58 48V90" stroke="white" stroke-width="4"/>
+ <path d="M15 16H44V35H15ZM53 13H75V36H53ZM98 14H123V28H98ZM16 60H44V80H16ZM71 57H85V80H71ZM92 58H122V76H92Z" fill="#cfd9e0"/>
+ </pattern>
+ <path id="routeA" d="M89 147 L142 147 Q153 147 163 137 L216 84 Q226 74 241 74 H473 Q492 74 508 90 L555 137 Q565 147 581 147 H632"/>
+ <path id="routeB" d="M89 147 H142 Q158 147 173 162 L243 232 Q253 242 268 242 H460 Q473 242 487 228 L554 161 Q568 147 581 147 H632"/>
+ </defs>
+ <rect width="720" height="306" fill="url(#streets)"/>
+ <path d="M-10 25L135 -20L160 60L64 92L40 71L-10 85ZM510 280L712 214L747 320L531 328Z" fill="#b8dfca"/>
+ <path d="M378 -35 Q342 52 411 130 T416 346" fill="none" stroke="white" stroke-width="48"/>
+ <path d="M378 -35 Q342 52 411 130 T416 346" fill="none" stroke="#a4d4e8" stroke-width="37"/>
+ <g stroke-linecap="round" fill="none">
+ <g stroke="white" stroke-width="21"><use href="#routeA"/><use href="#routeB"/></g>
+ <use href="#routeA" stroke-width="13" stroke="#3156ce"/><use href="#routeB" stroke-width="11" stroke="#c85d27"/>
+ <use href="#routeA" class="cars" id="carA"/><use href="#routeB" class="cars" id="carB"/>
+ </g>
+ <g fill="#112a3e" stroke="#fff" stroke-width="4"><circle cx="89" cy="147" r="12"/><circle cx="632" cy="147" r="12"/></g>
+ <g text-anchor="middle" font-size="18" font-weight="700" fill="#163341" stroke="white" stroke-width="5" paint-order="stroke">
+ <text x="86" y="122">West Gate</text><text x="633" y="122">East Gate</text>
+ </g>
+ <g fill="#173b88"><rect x="242" y="95" width="236" height="42" rx="10"/></g><rect x="242" y="179" width="236" height="42" rx="10" fill="#9a431e"/>
+ <g font-weight="600" font-size="18" text-anchor="middle" fill="white"><text id="aLabel" x="360" y="122"></text><text id="bLabel" x="360" y="206"></text></g>
+ </svg>
+ </div>
+ <div class="pad">
+ <div class="row"><h2>Queue buildup</h2><small>Next 60 min · vehicles</small></div>
+ <div class="legend"><span class="blue">Main Road</span><span class="orange">School Lane</span><span class="grey">Lane limit</span></div>
+ <div id="queueChart"></div>
+ <div id="warning" role="status"></div>
+ </div>
+</article>
+<article class="controls pad">
+ <div class="row"><h2>What if?</h2><button id="reset">Reset ↺</button></div>
+ <p>Test a diversion before a second queue forms.</p>
+ <div id="modes"><button>Dry</button><button>Rain</button><button>Roadwork</button><button>Event</button></div>
+ <div class="row"><label for="share">Share taking the detour</label><output id="pct" for="share"></output></div>
+ <input id="share" type="range" min="0" max="100" value="35">
+ <div class="row"><small>0% · None</small><small>100% · All</small></div>
+ <div class="recommend"><div class="kicker">Suggested diversion</div><h3 id="advice"></h3><p id="why"></p><button id="apply">Apply suggestion →</button></div>
+ <div id="summary"></div>
+ <details><summary>Road capacities &amp; queue limit</summary>
+ <div id="inputs"></div>
+ <p>Capacities and local arrivals are vehicles per 5 min. The limit is the maximum waiting on School Lane. Scenario changes apply on top of these settings.</p>
+ </details>
+</article>
+</div>
+<article class="pad lower"><h2>How to read this simulation</h2><p id="assumption"></p>
+<p>Only the incoming count forecast is learned from sensor data. The roads, capacities and queues are hypothetical. The slider changes the simulated split, never the measured traffic. <button class="text" data-page="forecast">Inspect the forecast →</button></p></article>
+</div>
+<div id="forecast" class="page" hidden>
+<article class="pad">
+ <div class="row"><h2>Predicted and measured counts</h2><select aria-label="Time horizon" id="horizon"><option value="12">Next hour</option><option value="36">Next 3 hours</option><option value="288">Next 24 hours</option></select></div>
+ <div class="legend"><span class="blue">Boosted trees</span><span class="green">Observed</span></div>
+ <div id="flowChart"></div><p id="fit"></p>
+</article>
+<article class="pad lower"><h2>Five-minute breakdown</h2><p>Each time marks the end of a five-minute interval. Missing observations appear as dashes.</p>
+<div class="scroll"><table><thead><tr><th>Local time</th><th>Forecast</th><th>Observed</th><th>Absolute error</th></tr></thead><tbody id="breakdown"></tbody></table></div>
+</article>
+</div>
+<div id="results" class="page" hidden>
+<article class="pad"><div class="row"><h2>Forecast benchmark</h2><select id="split" aria-label="Evaluation split"><option value="test">Test set</option><option value="validation">Validation set</option></select></div>
+<p>Errors in vehicles per five-minute interval. Lower is better. Green highlights the lowest mean absolute error in each column.</p>
+<div class="scroll"><table id="scores"></table></div>
+<p id="pairs"></p></article>
+<article class="pad lower"><h2>Data &amp; training</h2><div id="facts"></div>
+<p>One gradient-boosted model predicts each future count directly using forecast lead time, weekday, clock time, the most recent counts, rolling averages and daily and weekly history. No future observations enter the model at prediction time.</p>
+<p>MAE measures the average absolute miss. RMSE gives more weight to larger misses. Each horizon refers to one future five-minute interval, not an aggregate. Scores use rolling forecast origins with the model fixed after training.</p></article>
+</div>
+<footer id="foot"></footer>
+</main>
+<script id="payload" type="application/json">/*DATA*/</script>
+<script>/*APP*/</script>
+</body></html>

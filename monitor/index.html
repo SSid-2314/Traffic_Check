@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>SecondJam AI · Traffic monitor</title>
+    <link rel="stylesheet" href="/monitor/style.css" />
+    <script defer src="/monitor/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap row">
+        <strong
+          ><svg width="34" height="34" viewBox="0 0 34 34">
+            <rect rx="9" width="34" height="34" fill="#7ae4cb" />
+            <path
+              d="M8 25v-5c0-7 15-2 15-12M16 25v-3c0-5 10-4 10-12M8 9l3 4"
+              fill="none"
+              stroke="#102c3e"
+              stroke-width="3"
+              stroke-linecap="round"
+            /></svg
+          >SecondJam <span>AI</span></strong
+        >
+        <nav>
+          <a href="/lab" target="_blank">Forecast lab ↗</a
+          ><a href="/docs" target="_blank">API ↗</a>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="row heading">
+        <div>
+          <div class="kicker">Local workspace &nbsp; / &nbsp; IST</div>
+          <h1>Traffic monitor</h1>
+        </div>
+        <div id="conn" class="refresh">Connecting…</div>
+      </div>
+      <div class="grid">
+        <article class="add">
+          <h2>Add traffic data</h2>
+          <p>Use one road and direction per upload.</p>
+          <form id="upload">
+            <label
+              >Road or sensor name<input
+                id="road"
+                required
+                maxlength="70"
+                placeholder="e.g. MP Nagar northbound"
+                list="names"
+                autocomplete="off" /></label
+            ><datalist id="names"></datalist>
+            <div class="mode">
+              <button type="button" id="csv" aria-pressed="true">
+                Upload CSV</button
+              ><button type="button" id="one" aria-pressed="false">
+                Enter reading
+              </button>
+            </div>
+            <div id="csvForm">
+              <label class="drop" id="drop"
+                ><input type="file" id="file" accept=".csv,text/csv" required />
+                <svg
+                  width="34"
+                  height="34"
+                  viewBox="0 0 32 32"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M16 21V4m-7 7 7-7 7 7M5 19v7h22v-7" />
+                </svg>
+                <b id="filename">Choose or drop a CSV</b
+                ><small>UTF-8 · 10 MB maximum</small></label
+              >
+              <a
+                id="template"
+                download="traffic_template.csv"
+                href="/monitor/template.csv"
+                >Download blank template ↓</a
+              >
+              <p>
+                Use <code>timestamp,count</code> and optionally
+                <code>speed_kmh</code>. Each row covers five minutes.
+              </p>
+            </div>
+            <div id="oneForm" hidden>
+              <label
+                >Interval ending in IST<input
+                  type="datetime-local"
+                  id="ts"
+                  step="300"
+              /></label>
+              <button type="button" class="link" id="latest">
+                Use latest completed interval
+              </button>
+              <div class="duo">
+                <label
+                  >Vehicle count<input
+                    id="count"
+                    type="number"
+                    min="0"
+                    max="10000000"
+                    placeholder="e.g. 42" /></label
+                ><label
+                  >Avg speed (km/h)<input
+                    id="speed"
+                    type="number"
+                    min="0"
+                    max="300"
+                    step="any"
+                    placeholder="Optional"
+                /></label>
+              </div>
+            </div>
+            <div class="duo">
+              <label
+                >Free-flow km/h<input
+                  type="number"
+                  id="free"
+                  min="0.1"
+                  max="300"
+                  step="any"
+                  placeholder="Optional" /></label
+              ><label
+                >Capacity / 5 min<input
+                  type="number"
+                  id="cap"
+                  min="1"
+                  max="10000000"
+                  placeholder="Optional"
+              /></label>
+            </div>
+            <small
+              >These references are saved per road. Blank fields keep any
+              existing settings.</small
+            >
+            <button id="send">Upload &amp; check status →</button>
+            <div id="message" role="status"></div>
+          </form>
+          <details>
+            <summary>What happens to my data?</summary>
+            <p>
+              Readings stay in a local SQLite file. Re-uploading the same road
+              and time replaces that interval, including its speed. A future
+              time or invalid row rejects the whole upload.
+            </p>
+          </details>
+        </article>
+        <section>
+          <article class="top">
+            <div class="row">
+              <label class="view"
+                >Monitoring<select
+                  id="pick"
+                  aria-label="Road to monitor"
+                  disabled
+                >
+                  <option>No roads yet</option>
+                </select></label
+              ><span id="fresh" class="badge">No data</span>
+            </div>
+            <div id="empty">
+              <svg
+                width="100%"
+                viewBox="0 0 620 162"
+                role="img"
+                aria-label="Illustration of two roads joining at a sensor"
+              >
+                <defs>
+                  <pattern
+                    id="blocks"
+                    patternUnits="userSpaceOnUse"
+                    width="106"
+                    height="76"
+                    patternTransform="rotate(-19)"
+                  >
+                    <rect width="106" height="76" fill="white" />
+                    <rect
+                      x="3"
+                      y="3"
+                      width="100"
+                      height="70"
+                      rx="5"
+                      fill="#e6edf1"
+                    />
+                    <path
+                      d="M7 38h92m-57 0v33"
+                      stroke="white"
+                      stroke-width="3"
+                    />
+                    <path
+                      d="M15 12h30v19H15zM52 14h34v16H52zM14 47h22v16H14zM56 45h30v16H56z"
+                      fill="#d4e1e7"
+                    />
+                  </pattern>
+                </defs>
+                <rect width="620" height="162" fill="url(#blocks)" />
+                <path
+                  d="M440 -10Q380 60 451 180"
+                  stroke="#abd9ea"
+                  fill="none"
+                  stroke-width="36"
+                />
+                <path
+                  d="M-5 44H164Q182 44 203 65T240 86H630M-5 132H150Q177 132 200 109T240 86"
+                  stroke="white"
+                  stroke-width="20"
+                  fill="none"
+                />
+                <path
+                  d="M-5 132H150Q177 132 200 109T240 86"
+                  stroke="#40af95"
+                  stroke-width="10"
+                  fill="none"
+                />
+                <path
+                  d="M-5 44H164Q182 44 203 65T240 86H630"
+                  stroke="#3360cc"
+                  stroke-width="11"
+                  fill="none"
+                />
+                <circle cx="313" cy="86" r="34" fill="#2363dd30" />
+                <circle
+                  cx="313"
+                  cy="86"
+                  r="19"
+                  fill="#184aaf"
+                  stroke="white"
+                  stroke-width="4"
+                />
+                <circle cx="313" cy="86" r="6" fill="white" />
+              </svg>
+              <h2>Waiting for your first reading</h2>
+              <p>
+                Upload a CSV or enter one completed interval.<br />The latest
+                timestamp determines the road status.
+              </p>
+            </div>
+            <div id="status" hidden>
+              <h2 id="condition"></h2>
+              <p id="explain"></p>
+              <div id="stats">
+                <div>Vehicles / 5 min<b id="n"></b></div>
+                <div>Speed · km/h<b id="v"></b></div>
+                <div>Last report · IST<b id="when"></b></div>
+              </div>
+              <p id="age"></p>
+            </div>
+          </article>
+          <article id="history" hidden>
+            <div class="row">
+              <h2>Last hour</h2>
+              <a id="export">Export CSV ↓</a>
+            </div>
+            <p id="coverage"></p>
+            <div id="graph"></div>
+            <div class="row sub">
+              <h2>Estimated counts</h2>
+              <small id="method"></small>
+            </div>
+            <div class="fore">
+              <div>+15 min<b id="p15"></b></div>
+              <div>+30 min<b id="p30"></b></div>
+              <div>+60 min<b id="p60"></b></div>
+            </div>
+            <p id="note"></p>
+            <details>
+              <summary>View individual readings</summary>
+              <table>
+                <thead>
+                  <tr>
+                    <th>End · IST</th>
+                    <th>Vehicles</th>
+                    <th>km/h</th>
+                  </tr>
+                </thead>
+                <tbody id="rows"></tbody>
+              </table>
+            </details>
+          </article>
+          <article class="guide">
+            <h2>How status is estimated</h2>
+            <p>
+              <b>Speed and free-flow reference</b> give a congestion estimate.
+              Below 50% of normal speed is congested, 50% to below 80% is
+              slowing, and 80% or more is free flowing.
+            </p>
+            <p>
+              <b>Count and capacity</b> show volume relative to a five-minute
+              limit. Counts alone cannot tell whether vehicles are stuck.
+            </p>
+            <p>
+              <b>Freshness</b> uses the measurement time. Anything over 10
+              minutes old appears as historical. Status thresholds are
+              illustrative.
+            </p>
+          </article>
+        </section>
+      </div>
+      <footer>
+        SecondJam AI · Local monitor &nbsp; / &nbsp; The forecast lab opens a
+        separate historical dataset.
+      </footer>
+    </main>
+  </body>
+</html>

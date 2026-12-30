@@ -1,0 +1,72 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Second Jam • Traffic lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f7;color:#182e39;font:15px/1.5 "Segoe UI",system-ui,sans-serif;--green:#00675e;--blue:#375ace;--orange:#c55227}main,header{max-width:1140px;margin:auto;padding:0 25px}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:10px}header{height:80px;border-bottom:1px solid #dce3e8}strong{letter-spacing:-.9px;font-size:22px}header span{font-size:12px;font-weight:650;background:#ffedd1;color:#854511;padding:6px 12px;border-radius:7px}strong i{color:var(--green);font-style:normal}.intro{margin:28px 0 24px}h1{font-size:clamp(26px,3.2vw,38px);line-height:1.2;letter-spacing:-1.4px;margin:0 0 7px}p{margin:4px 0;color:#526573}h2{font-size:18px;letter-spacing:-.4px;margin:0}small,footer{font-size:13px;color:#526573}.grid{display:grid;grid-template-columns:340px 1fr;gap:18px;align-items:start}article,details{background:white;border:1px solid #dee5e7;border-radius:18px;overflow:hidden}article{padding:22px}button,input{font:inherit;cursor:pointer}button{background:white;color:inherit;border:1px solid #d9e1e6;border-radius:9px;padding:9px 11px;font-weight:600;font-size:14px}button:hover{border-color:#00675e}button[aria-pressed=true]{background:#e2f5ef;color:var(--green);border-color:#067264}nav{margin:13px 0 24px;gap:6px}nav button{flex:1;padding:10px 3px}#reset{border:none;color:#00675e;padding:3px}label{font-weight:600;font-size:14px}output{font-size:22px;font-weight:700;color:#00675e}input{width:100%;accent-color:#00776b;margin:10px 0 0;height:20px}.result{background:#113e40;color:#fff;padding:18px;border-radius:13px;margin:22px 0 0}.result p{font-size:14px;color:#e2f3f0;margin:7px 0 16px}.result button{width:100%;background:#bcf5d7;color:#113e40;border:none}.result button:disabled{background:#deebe9;cursor:default}#answer{font-size:23px;letter-spacing:-.8px;line-height:1.15;display:block;margin-top:6px}.cap{letter-spacing:1.3px;font-size:11px;font-weight:700;text-transform:uppercase;color:#b6e7da}.metric{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding-top:16px;margin-top:16px;border-top:1px solid #e4e8eb;font-size:14px}.metric b{font-size:20px;white-space:nowrap}.map{background:#e8eeed;margin:16px -22px 16px}.map svg,figure svg{display:block;width:100%;height:auto}.tag{font-weight:600;font-size:12px;color:#536671}.leg{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;font-weight:600;margin-top:8px}.leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}figure{margin:10px 0 0}#flag{margin-top:12px;padding:10px 12px;font-size:14px;color:#065e52;background:#e6f6ef;border-radius:9px}#flag.warn{background:#fff0e6;color:#903810}details{margin:18px 0;padding:16px 22px}summary{font-weight:650;cursor:pointer}details p{margin:12px 0}a{color:#00675e}footer{margin:10px 0 30px}.cars{stroke-dasharray:4 22;stroke:#fff;stroke-width:4;stroke-linecap:round;animation:drive 2s linear infinite}@keyframes drive{to{stroke-dashoffset:-52}}@media(prefers-reduced-motion:reduce){.cars{animation:none}}@media(max-width:850px){.grid{grid-template-columns:1fr}main,header{padding:0 14px}article{padding:17px}.map{margin:14px -17px}.intro{margin:20px 0}header{height:66px}header span{font-size:11px}strong{font-size:20px}.tag{font-size:11px}h2{font-size:17px}}
+@media(max-width:530px){#plot svg{font-size:20px}.grid article:nth-child(2) .row{display:block}.tag{font-size:13px}}</style>
+<header><strong><i>↗</i> Second Jam</strong><span>Simulation · Synthetic data</span></header>
+<main><div class="intro"><h1>Will a detour create another jam?</h1><p>Move traffic off Main Road and see when the queue on School Lane starts to grow.</p></div>
+<div class="grid"><article>
+<div class="row"><h2>Morning rush</h2><button id="reset">Reset ↺</button></div><p>Choose a traffic scenario.</p>
+<nav aria-label="Conditions"><button aria-pressed="true">Dry</button><button aria-pressed="false">Rain</button><button aria-pressed="false">Roadwork</button></nav>
+<div class="row"><label for="share">Drivers taking the detour</label><output for="share" id="out">35%</output></div>
+<input id="share" type="range" min="0" max="100" value="35"><div class="row"><small>0% · None</small><small>100% · All</small></div>
+<div class="result"><span class="cap">Best split within queue limit</span><b id="answer"></b><p id="reason"></p><button id="apply">Apply suggested split</button></div>
+<div class="metric">Main Road peak queue<b id="peakA"></b></div><div class="metric">School Lane peak queue<b id="peakB"></b></div><div class="metric">Total queue delay<b id="delay"></b></div><small id="compare"></small>
+</article>
+<article><div class="row"><h2>Campus to city centre</h2><span class="tag">Schematic · 08:00–09:00</span></div>
+<div class="map"><svg viewBox="0 0 640 225" role="img" aria-label="Two routes connect campus and the city. Blue is Main Road and orange is School Lane."><defs>
+<pattern id="blocks" width="92" height="65" patternTransform="rotate(-15)" patternUnits="userSpaceOnUse"><rect width="92" height="65" fill="#f9fbfb"/><rect x="3" y="3" width="86" height="59" rx="6" fill="#e1e7e8"/><path d="M15 15h21v30H15zM44 22h32v24H44z" fill="#d6dfe2"/></pattern>
+<path id="main" d="M64 111H112 Q126 111 140 97L178 59Q188 49 207 49H424Q449 49 463 63L495 95Q511 111 526 111H578"/>
+<path id="lane" d="M64 111H112Q134 111 152 129L180 157Q198 175 218 175H422Q442 175 458 159L490 127Q506 111 526 111H578"/></defs>
+<rect width="640" height="225" fill="url(#blocks)"/><path fill="#c7e0d1" d="M-10 22L88 0 117 74 0 102ZM495 177L631 141 653 227 510 225Z"/><path d="M392 -20Q328 38 397 97T377 253" stroke="#b9dbe5" stroke-width="26" fill="none"/>
+<g fill="none" stroke-linecap="round"><g stroke="white" stroke-width="18"><use href="#main"/><use href="#lane"/></g>
+<use href="#main" stroke="#375ace" stroke-width="11"/><use href="#lane" stroke="#c55227" stroke-width="10"/><use href="#main" class="cars" id="carA"/><use href="#lane" class="cars" id="carB"/></g>
+<g fill="#132f3d"><circle cx="64" cy="111" r="12"/><circle cx="578" cy="111" r="12"/><rect x="212" y="68" width="216" height="34" rx="9"/><rect x="212" y="122" width="216" height="34" rx="9"/></g>
+<g font-size="17" font-weight="700" text-anchor="middle" fill="white"><text id="labelA" x="320" y="91"></text><text id="labelB" x="320" y="145"></text><circle cx="64" cy="111" r="5"/><circle cx="578" cy="111" r="5"/></g>
+<g fill="#1b3038" font-size="17" font-weight="700" text-anchor="middle" paint-order="stroke" stroke="white" stroke-width="5"><text x="64" y="88">Campus</text><text x="569" y="88">City centre</text></g></svg></div>
+<h2>Vehicles waiting over the next hour</h2><div class="leg"><span><i style="background:#375ace"></i>Main Road</span><span><i style="background:#c55227"></i>School Lane</span></div>
+<figure id="plot"></figure><div id="flag" role="status"></div></article></div>
+<details><summary>How the simulation works and how to test it with real traffic</summary>
+<p><b>Assumptions.</b> This fictional campus has 12 five-minute demand intervals. The numbers of departing vehicles are 50, 65, 85, 100, 120, 130, 125, 110, 95, 75, 60 and 45. School Lane also carries 18 local vehicles per interval. Both queues start empty. Dry capacity is 85 vehicles per interval on Main Road and 38 on School Lane. Rain lowers these to 72 and 33. Roadwork lowers Main Road capacity to 50 from 08:15 to 08:40.</p>
+<p><b>Calculation.</b> Each interval, round the diverted vehicle count to the nearest whole vehicle. Add arrivals to the previous queue and subtract capacity, with a floor of zero. Total delay is the area under both queue curves using trapezoids, in vehicle-hours. It excludes driving time and delays after 09:00. Map percentages refer to campus departures only. Moving dots illustrate direction.</p>
+<p><b>Decision.</b> Try every whole percentage and choose the one with the least combined delay while keeping the peak queue on School Lane at or below 12 vehicles. Ties favour less diversion. The queue limit is illustrative. This is a planning experiment with assumed inputs, without live measurements or a trained model.</p>
+<p><b>Research extension.</b> Collect anonymous counts, speeds and queue lengths on two parallel roads in Bhopal. Predict arrivals and throughput 15, 30 and 60 minutes ahead with a model trained on past days. Compare against same-weekday averages on held-out weeks. Validate route changes in a calibrated simulator and measure queue-limit breaches alongside total delay.</p>
+<p><a href="https://github.com/mchittineni/bengaluru-traffic">Bengaluru traffic reference</a> · <a href="https://sumo.dlr.de/docs/Simulation/Rerouter.html">SUMO rerouting documentation</a> · <a href="https://github.com/juanfonsecaLS1/ratruns-analysis">Residential shortcut research</a></p></details>
+<footer>Second Jam &nbsp; / &nbsp; Offline concept demonstration &nbsp; · &nbsp; Fictional roads and traffic volumes. For exploration only.</footer></main>
+<script>
+const el=id=>document.getElementById(id),share=el('share'),buttons=[...document.querySelectorAll('nav button')];
+let mode=0;
+function simulate(p){
+ let a=[0],b=[0],area=0;
+ [50,65,85,100,120,130,125,110,95,75,60,45].forEach((n,i)=>{
+ let d=Math.round(n*p/100),cap=mode===1?72:mode===2&&i>=3&&i<8?50:85;
+ a.push(Math.max(0,a[i]+n-d-cap));b.push(Math.max(0,b[i]+d+18-(mode===1?33:38)));
+ area+=a[i]+b[i]+a[i+1]+b[i+1]});
+ return {p,a,b,area,pa:Math.max(...a),pb:Math.max(...b)}
+}
+function time(i){return i===12?'09:00':'08:'+String(i*5).padStart(2,'0')}
+function plot(r){
+ let max=Math.max(40,Math.ceil(Math.max(r.pa,r.pb)/40)*40),x=i=>44+44*i,y=v=>171-v/max*150;
+ let lines='',paths='';
+ for(let i=0;i<=4;i++){let v=max*i/4;lines+='<path d="M44 '+y(v)+'H572" stroke="#dfe5e8"/><text x="36" y="'+(y(v)+5)+'" text-anchor="end">'+v+'</text><text x="'+x(i*3)+'" y="197" text-anchor="middle">'+time(i*3)+'</text>'}
+ for(let [seq,color] of [[r.a,'#375ace'],[r.b,'#c55227']]){
+ paths+='<polyline points="'+seq.map((v,i)=>x(i)+','+y(v)).join(' ')+'" fill="none" stroke="'+color+'" stroke-width="3.5" stroke-linejoin="round"/>';
+ paths+=seq.map((v,i)=>'<circle cx="'+x(i)+'" cy="'+y(v)+'" r="4" fill="'+color+'" stroke="white"><title>'+time(i)+' · '+v+' waiting</title></circle>').join('')}
+ el('plot').innerHTML='<svg role="img" aria-label="Main Road peaks at '+r.pa+' and School Lane peaks at '+r.pb+' vehicles" viewBox="0 0 610 207" fill="#546673" font-size="15">'+lines+paths+'</svg>'
+}
+function render(){
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',mode===i));
+ const all=Array.from({length:101},(_,p)=>simulate(p)),ok=all.filter(r=>r.pb<=12),best=ok.reduce((s,r)=>r.area<s.area?r:s),r=all[+share.value],delta=(r.area-all[0].area)/24;
+ el('out').textContent=r.p+'%';el('labelA').textContent='Main Road · '+(100-r.p)+'%';el('labelB').textContent='School Lane · '+r.p+'%';
+ el('carA').style.opacity=r.p===100?0:1;
+ el('peakA').textContent=r.pa+' vehicles';el('peakB').textContent=r.pb+' vehicles';el('delay').textContent=(r.area/24).toFixed(1)+' veh·h';
+ el('compare').textContent=delta===0?'Same delay as no diversion':Math.abs(delta).toFixed(1)+' vehicle-hours '+(delta>0?'more':'less')+' than no diversion';
+ el('answer').textContent='Divert '+best.p+'% of drivers';
+ el('reason').textContent='This keeps School Lane within the 12-vehicle limit and saves '+((all[0].area-best.area)/24).toFixed(1)+' vehicle-hours compared with no diversion.';
+ el('apply').disabled=r.p===best.p;el('apply').textContent=r.p===best.p?'Suggested split applied':'Apply suggested split →';el('apply').onclick=()=>{share.value=best.p;render()};
+ const breach=r.b.findIndex(v=>v>12);
+ el('flag').className=breach>0?'warn':'';
+ el('flag').textContent=(breach>0?'School Lane exceeds 12 waiting vehicles by '+time(breach)+'. ':'School Lane stays within the queue limit. ')+'The first diversion rate to exceed it is '+(ok.at(-1).p+1)+'%.';
+ plot(r)
+}
+share.oninput=render;buttons.forEach((b,i)=>b.onclick=()=>{mode=i;render()});el('reset').onclick=()=>{mode=0;share.value=35;render()};render();
+</script></html>

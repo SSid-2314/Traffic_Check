@@ -1,0 +1,182 @@
+{
+  "validation": {
+    "15": {
+      "Boosted trees": {
+        "mae": 4.491,
+        "rmse": 6.198,
+        "n": 7457
+      },
+      "Ridge": {
+        "mae": 4.949,
+        "rmse": 6.915,
+        "n": 7457
+      },
+      "Last week": {
+        "mae": 6.657,
+        "rmse": 9.556,
+        "n": 7457
+      },
+      "Last reading": {
+        "mae": 5.591,
+        "rmse": 7.598,
+        "n": 7457
+      }
+    },
+    "30": {
+      "Boosted trees": {
+        "mae": 4.569,
+        "rmse": 6.346,
+        "n": 7454
+      },
+      "Ridge": {
+        "mae": 4.971,
+        "rmse": 6.95,
+        "n": 7454
+      },
+      "Last week": {
+        "mae": 6.659,
+        "rmse": 9.558,
+        "n": 7454
+      },
+      "Last reading": {
+        "mae": 6.015,
+        "rmse": 8.232,
+        "n": 7454
+      }
+    },
+    "60": {
+      "Boosted trees": {
+        "mae": 4.665,
+        "rmse": 6.552,
+        "n": 7448
+      },
+      "Ridge": {
+        "mae": 5.025,
+        "rmse": 7.041,
+        "n": 7448
+      },
+      "Last week": {
+        "mae": 6.661,
+        "rmse": 9.561,
+        "n": 7448
+      },
+      "Last reading": {
+        "mae": 7.013,
+        "rmse": 9.64,
+        "n": 7448
+      }
+    },
+    "1440": {
+      "Boosted trees": {
+        "mae": 4.734,
+        "rmse": 6.685,
+        "n": 7172
+      },
+      "Ridge": {
+        "mae": 5.072,
+        "rmse": 7.116,
+        "n": 7172
+      },
+      "Last week": {
+        "mae": 6.649,
+        "rmse": 9.544,
+        "n": 7172
+      },
+      "Last reading": {
+        "mae": 6.877,
+        "rmse": 9.548,
+        "n": 7172
+      }
+    }
+  },
+  "test": {
+    "15": {
+      "Boosted trees": {
+        "mae": 4.546,
+        "rmse": 6.1,
+        "n": 6960
+      },
+      "Ridge": {
+        "mae": 5.161,
+        "rmse": 6.937,
+        "n": 6960
+      },
+      "Last week": {
+        "mae": 6.828,
+        "rmse": 9.431,
+        "n": 6960
+      },
+      "Last reading": {
+        "mae": 5.684,
+        "rmse": 7.603,
+        "n": 6960
+      }
+    },
+    "30": {
+      "Boosted trees": {
+        "mae": 4.606,
+        "rmse": 6.187,
+        "n": 6940
+      },
+      "Ridge": {
+        "mae": 5.201,
+        "rmse": 6.991,
+        "n": 6940
+      },
+      "Last week": {
+        "mae": 6.835,
+        "rmse": 9.443,
+        "n": 6940
+      },
+      "Last reading": {
+        "mae": 6.198,
+        "rmse": 8.344,
+        "n": 6940
+      }
+    },
+    "60": {
+      "Boosted trees": {
+        "mae": 4.69,
+        "rmse": 6.326,
+        "n": 6904
+      },
+      "Ridge": {
+        "mae": 5.248,
+        "rmse": 7.054,
+        "n": 6904
+      },
+      "Last week": {
+        "mae": 6.832,
+        "rmse": 9.43,
+        "n": 6904
+      },
+      "Last reading": {
+        "mae": 7.289,
+        "rmse": 9.77,
+        "n": 6904
+      }
+    },
+    "1440": {
+      "Boosted trees": {
+        "mae": 4.646,
+        "rmse": 6.23,
+        "n": 6235
+      },
+      "Ridge": {
+        "mae": 5.245,
+        "rmse": 7.087,
+        "n": 6235
+      },
+      "Last week": {
+        "mae": 6.778,
+        "rmse": 9.364,
+        "n": 6235
+      },
+      "Last reading": {
+        "mae": 7.026,
+        "rmse": 9.717,
+        "n": 6235
+      }
+    }
+  }
+}
